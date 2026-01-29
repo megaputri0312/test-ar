@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Pendaftaran</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;background:#f4f6fb}
+
+/* ================= LOGIN ================= */
+#loginBox{
+ position:fixed;inset:0;
+ background:#2f2f7e;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:999;
+}
+.login-card{
+ background:#fff;
+ padding:25px;
+ border-radius:14px;
+ width:320px;
+ text-align:center;
+ box-shadow:0 10px 25px rgba(0,0,0,.3);
+}
+.login-card h2{
+ margin-top:0;
+ color:#2f2f7e;
+ font-size:18px;
+}
+.login-card input{
+ width:100%;
+ height:40px;
+ margin-bottom:12px;
+ padding-left:12px;
+ border-radius:8px;
+ border:1px solid #ccc;
+}
+.login-card button{
+ width:100%;
+ padding:10px;
+ background:#2f2f7e;
+ color:#fff;
+ border:none;
+ border-radius:8px;
+ font-weight:bold;
+ cursor:pointer;
+}
+#error{
+ color:red;
+ font-size:12px;
+ display:none;
+}
+
+/* ================= DASHBOARD ================= */
+.wrapper{display:none;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{
+ width:230px;
+ background:#2f2f7e;
+ color:#fff;
+}
+.sidebar h2{
+ text-align:center;
+ padding:16px 0;
+ margin:0;
+ font-size:15px;
+ border-bottom:1px solid rgba(255,255,255,.2)
+}
+.sidebar a{
+ display:block;
+ padding:12px 22px;
+ color:#fff;
+ text-decoration:none;
+ font-size:13px
+}
+.sidebar a:hover,.sidebar a.active{
+ background:rgba(255,255,255,.15)
+}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column}
+
+/* TOPBAR */
+.topbar{
+ background:#3b3b8f;
+ color:#fff;
+ padding:10px 20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ overflow:hidden;
+}
+.marquee{
+ white-space:nowrap;
+ overflow:hidden;
+ width:100%;
+}
+.marquee span{
+ display:inline-block;
+ padding-left:100%;
+ animation:marquee 12s linear infinite;
+ font-size:13px;
+ font-weight:600;
+}
+@keyframes marquee{
+ 0%{transform:translateX(0)}
+ 100%{transform:translateX(-100%)}
+}
+
+/* CONTENT */
+.content{padding:20px}
+
+/* CARD */
+.card{
+ background:#fff;
+ padding:15px;
+ border-radius:12px;
+ box-shadow:0 6px 15px rgba(0,0,0,.1);
+ margin-bottom:15px
+}
+.card-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+ gap:15px
+}
+.card h3{margin:0;font-size:13px;color:#555}
+.card p{font-size:22px;margin-top:6px;color:#2f2f7e;font-weight:bold}
+
+/* FILTER */
+.filter-box{
+ display:flex;
+ gap:10px;
+ margin:10px 0
+}
+.filter-box input,.filter-box select{
+ padding:6px;
+ border-radius:6px;
+ border:1px solid #ccc;
+ font-size:12px
+}
+
+/* TABLE */
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:12px
+}
+th,td{
+ border:1px solid #ddd;
+ padding:7px;
+ text-align:center
+}
+th{
+ background:#2f2f7e;
+ color:#fff
+}
+
+/* STATUS */
+.pending{color:orange;font-weight:bold}
+.diterima{color:green;font-weight:bold}
+.ditolak{color:red;font-weight:bold}
+
+/* FORM */
+.form-box input{
+ width:100%;
+ padding:7px;
+ margin-top:5px;
+ border-radius:6px;
+ border:1px solid #ccc;
+ font-size:12px
+}
+.form-box button{
+ margin-top:12px;
+ padding:7px 14px;
+ border:none;
+ border-radius:6px;
+ background:#2f2f7e;
+ color:#fff;
+ font-size:12px
+}
+
+/* SECTION */
+.section{display:none}
+.section.active{display:block}
+</style>
+</head>
+
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginBox">
+ <div class="login-card">
+  <h2>🔐 Login Admin</h2>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <p id="error">Username atau Password salah</p>
+ </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="wrapper">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+ <h2>Brilliant</h2>
+ <a href="#" class="active" onclick="showSection('dashboard')">📊 Dashboard</a>
+ <a href="#" onclick="showSection('profil')">👤 Profil Admin</a>
+ <a href="#" onclick="showSection('passwordSection')">🔑 Ganti Password</a>
+ <a href="#" onclick="showSection('pengaturan')">⚙️ Pengaturan Akun</a>
+ <a href="#" onclick="logout()">🚪 Logout</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="topbar">
+ <div class="marquee">
+  <span>Selamat Datang Admin Pendaftaran</span>
+ </div>
+ <span style="font-size:12px">Admin</span>
+</div>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+
+ <div class="card-grid">
+  <div class="card"><h3>Total Pendaftar</h3><p id="totalPendaftar">0</p></div>
+  <div class="card"><h3>Total Viewer</h3><p id="totalViewer">0</p></div>
+  <div class="card"><h3>Pendaftar Hari Ini</h3><p id="today">0</p></div>
+  <div class="card"><h3>Pending</h3><p id="pending">0</p></div>
+ </div>
+
+ <div class="card">
+  <canvas id="chartProgram"></canvas>
+ </div>
+
+ <div class="card">
+  <div class="filter-box">
+   <input id="search" placeholder="Cari Nama / Email" onkeyup="renderTable()">
+   <select id="filterStatus" onchange="renderTable()">
+    <option value="">Semua Status</option>
+    <option value="Pending">Pending</option>
+    <option value="Diterima">Diterima</option>
+    <option value="Ditolak">Ditolak</option>
+   </select>
+  </div>
+
+  <table>
+   <thead>
+    <tr>
+     <th>No</th>
+     <th>Nama</th>
+     <th>Email</th>
+     <th>Program</th>
+     <th>Status</th>
+    </tr>
+   </thead>
+   <tbody id="tabelPendaftar"></tbody>
+  </table>
+ </div>
+
+</div>
+
+<!-- PROFIL -->
+<div id="profil" class="section">
+ <div class="card">
+  <h3>Profil Admin</h3>
+  <p><b>Nama:</b> Admin Brilliant</p>
+  <p><b>Email:</b> admin@brilliant.id</p>
+ </div>
+</div>
+
+<!-- PASSWORD -->
+<div id="passwordSection" class="section">
+ <div class="card form-box">
+  <h3>Ganti Password</h3>
+  <input type="password" placeholder="Password Lama">
+  <input type="password" placeholder="Password Baru">
+  <input type="password" placeholder="Ulangi Password">
+  <button>Simpan</button>
+ </div>
+</div>
+
+<!-- PENGATURAN -->
+<div id="pengaturan" class="section">
+ <div class="card form-box">
+  <h3>Pengaturan Akun</h3>
+  <label><input type="checkbox" checked> Notifikasi</label><br>
+  <label><input type="checkbox"> Mode Gelap</label>
+  <button>Simpan</button>
+ </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const pendaftar=[
+ {nama:"Ahmad Fauzi",email:"ahmad@gmail.com",program:"Speaking",status:"Pending"},
+ {nama:"Siti Aisyah",email:"siti@gmail.com",program:"Grammar",status:"Diterima"},
+ {nama:"Rizki Pratama",email:"rizki@gmail.com",program:"Speaking",status:"Pending"},
+ {nama:"Dewi Lestari",email:"dewi@gmail.com",program:"Vocabulary",status:"Ditolak"}
+];
+
+function login(){
+ if(username.value==="admin" && password.value==="admin123"){
+  loginBox.style.display="none";
+  document.querySelector('.wrapper').style.display="flex";
+  loadDashboard();
+ }else{
+  error.style.display="block";
+ }
+}
+
+function logout(){
+ document.querySelector('.wrapper').style.display="none";
+ loginBox.style.display="flex";
+ username.value="";
+ password.value="";
+ error.style.display="none";
+}
+
+function loadDashboard(){
+ totalPendaftar.innerText=pendaftar.length;
+ totalViewer.innerText=156;
+ today.innerText=2;
+ pending.innerText=pendaftar.filter(p=>p.status==="Pending").length;
+
+ let count={};
+ pendaftar.forEach(p=>count[p.program]=(count[p.program]||0)+1);
+ new Chart(chartProgram,{
+  type:"bar",
+  data:{labels:Object.keys(count),
+  datasets:[{data:Object.values(count),backgroundColor:"#facc15"}]},
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+ });
+
+ renderTable();
+}
+
+function renderTable(){
+ let tbody="";
+ let s=search.value.toLowerCase();
+ let f=filterStatus.value;
+
+ pendaftar.forEach((p,i)=>{
+  if((p.nama+p.email).toLowerCase().includes(s) && (!f || p.status===f)){
+   tbody+=`
+   <tr>
+    <td>${i+1}</td>
+    <td>${p.nama}</td>
+    <td>${p.email}</td>
+    <td>${p.program}</td>
+    <td class="${p.status.toLowerCase()}">${p.status}</td>
+   </tr>`;
+  }
+ });
+ tabelPendaftar.innerHTML=tbody;
+}
+
+function showSection(id){
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.sidebar a').forEach(a=>a.classList.remove('active'));
+ event.target.classList.add('active');
+}
+</script>
+
+</body>
+</html>

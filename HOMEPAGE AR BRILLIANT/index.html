@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BEC-AR - AR Experience</title>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .bgImage {
+            width: 200%;
+            height: 100vh;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 2s ease-in-out, filter 2s ease-in-out;
+        }
+
+        .bgImage.active {
+            opacity: 1;
+        }
+
+        .popup, .popup-audio, .popup-camera {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            width: 80%;
+            max-width: 450px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 99999;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 22px;
+            margin: 10px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        .yes-btn { background: #007bff; }
+        .no-btn { background: #555; }
+
+        .btn-start {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #007bff;
+            color: white;
+            margin-top: 15px;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #titleText {
+            font-weight: bold;
+            margin-top: 0;
+            transition: color 1.5s ease-in-out, text-shadow 1.5s ease-in-out;
+        }
+
+        /* SPINNER */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            margin: 15px auto;
+            border: 4px solid #cccccc;
+            border-top-color: #007bff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgAudio" src="audio.mp3" loop></audio>
+
+<div class="container">
+
+    <!-- Foto 360° SIANG & MALAM -->
+    <img class="bgImage active" id="dayImage" style="z-index:2;" src="1.jpg">
+    <img class="bgImage" id="nightImage" style="z-index:1;" src="2.jpg">
+
+    <div class="popup-audio" id="audioPopup">
+        <h2>Aktifkan Audio?</h2>
+        <p>Apakah Anda ingin mengaktifkan suara saat menjelajahi BEC-AR?</p>
+        <button class="btn yes-btn" id="yesAudio">YES</button>
+        <button class="btn no-btn" id="noAudio">NO</button>
+    </div>
+
+    <div class="popup" id="welcomePopup">
+        <h2 id="titleText"><b>Selamat Datang</b> <b>di BEC-AR</b> <b><BEC-AR></BEC-AR></b></h2>
+        <p>“Jelajahi ruangan dan Bayangkan muncul nyata di hadapan Anda.”</p>
+        <button class="btn-start" id="startAR">START</button>
+    </div>
+
+    <div class="popup-camera" id="cameraPopup">
+        <h2>Izinkan Kamera</h2>
+        <p>BEC-AR membutuhkan akses kamera untuk menjalankan AR.</p>
+        <button class="btn yes-btn" id="allowCamera">Izinkan Kamera</button>
+        <button class="btn no-btn" id="denyCamera">Tidak Izinkan</button>
+    </div>
+
+</div>
+
+<script>
+
+// Popup Audio
+const audio = document.getElementById("bgAudio");
+const audioPopup = document.getElementById("audioPopup");
+const welcomePopup = document.getElementById("welcomePopup");
+audioPopup.style.display = "block";
+
+document.getElementById("yesAudio").onclick = () => {
+    audio.play();
+    audioPopup.style.display = "none";
+    welcomePopup.style.display = "block";
+};
+
+document.getElementById("noAudio").onclick = () => {
+    audioPopup.style.display = "none";
+    welcomePopup.style.display = "block";
+};
+
+// Kamera
+const cameraPopup = document.getElementById("cameraPopup");
+
+document.getElementById("startAR").onclick = () => {
+    cameraPopup.style.display = "block";
+};
+
+document.getElementById("allowCamera").onclick = () => {
+
+    // Ganti isi popup menjadi loading
+    cameraPopup.innerHTML = `
+        <h2>Mengaktifkan Kamera...</h2>
+        <p>Mohon tunggu sebentar</p>
+        <div class="loading-spinner"></div>
+    `;
+
+    
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then((stream) => {
+
+            setTimeout(() => {
+                cameraPopup.style.display = "none";
+
+                // Stop kamera setelah cek
+                stream.getTracks().forEach(track => track.stop());
+
+                // Masuk ke halaman AR
+                window.location.href = "webar.html";
+
+            }, 1200);
+        })
+        .catch(() => {
+
+            cameraPopup.innerHTML = `
+                <h2>Kamera Gagal Diaktifkan</h2>
+                <p>Silakan izinkan kamera agar AR bisa berjalan.</p>
+                <button class="btn yes-btn" id="retryCam">Coba Lagi</button>
+                <button class="btn no-btn" id="closeCam">Tutup</button>
+            `;
+
+            document.getElementById("retryCam").onclick = () => {
+                location.reload();
+            };
+
+            document.getElementById("closeCam").onclick = () => {
+                cameraPopup.style.display = "none";
+            };
+        });
+};
+
+document.getElementById("denyCamera").onclick = () => {
+    cameraPopup.style.display = "none";
+    alert("Anda tidak mengizinkan kamera. AR tidak bisa dimulai.");
+};
+
+// Rotasi 360
+let moveX = 0;
+function rotate360() {
+    moveX -= 0.2;
+    document.querySelectorAll('.bgImage').forEach(img => {
+        img.style.transform = `translateX(${moveX}px)`;
+    });
+    requestAnimationFrame(rotate360);
+}
+rotate360();
+
+// Siang → Malam
+const dayImage = document.getElementById("dayImage");
+const nightImage = document.getElementById("nightImage");
+let isNight = false;
+
+setInterval(() => {
+    if (isNight) {
+        nightImage.classList.remove("active");
+        dayImage.classList.add("active");
+    } else {
+        dayImage.classList.remove("active");
+        nightImage.classList.add("active");
+    }
+    isNight = !isNight;
+}, 7000);
+
+// Glow Judul
+const title = document.getElementById("titleText");
+let isBlue = true;
+
+setInterval(() => {
+    if (isBlue) {
+        title.style.color = "#001d6e";
+        title.style.textShadow = "0 0 6px rgba(255,255,255,0.7)";
+    } else {
+        title.style.color = "#faff45";
+        title.style.textShadow = "0 0 6px rgba(255,255,255,0.7)";
+    }
+    isBlue = !isBlue;
+}, 2000);
+
+</script>
+
+</body>
+</html>

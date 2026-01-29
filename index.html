@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Virtual Tour Brilliant</title>
+
+    <!-- A-Frame -->
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+      }
+    </style>
+  </head>
+
+  <body>
+    <a-scene>
+      <!-- Foto panorama utama -->
+      <a-sky id="skybox" src="Asset/foto360/1.jpg" rotation="0 -90 0"></a-sky>
+
+      <!-- Lampu utama (akan diubah oleh script) -->
+      <a-entity id="mainLight" light="type: directional; color: #fff; intensity: 1.2" position="0 3 2"></a-entity>
+
+      <!-- Overlay transparan untuk efek malam -->
+      <a-plane id="overlay" color="#000" opacity="0" position="0 0 -1" scale="50 50 1" material="side: double;"></a-plane>
+
+      <!-- Kamera -->
+      <a-entity id="camera" camera look-controls position="0 1.6 0"></a-entity>
+    </a-scene>
+
+    <script src="script.js"></script>
+  </body>
+</html>

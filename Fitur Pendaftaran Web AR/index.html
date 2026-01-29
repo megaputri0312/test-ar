@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brilliant Web AR + Form + Tutorial Audio</title>
+
+<script src="https://cdn.jsdelivr.net/npm/ar.js@3.3.2/aframe/build/aframe-ar.js"></script>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body,html{margin:0;padding:0;overflow:hidden;font-family:Arial}
+
+#bg-form{
+ position:fixed;inset:0;
+ background:url('4a.jpg') center/cover no-repeat;
+ filter:brightness(.45);z-index:1;
+}
+
+#pendaftaran{
+ position:fixed;top:10px;left:10px;right:10px;
+ background:rgba(255,255,255,.18);color:#fff;
+ padding:18px;border-radius:14px;z-index:10;
+ backdrop-filter:blur(8px)
+}
+
+.input-box{position:relative;margin-bottom:10px}
+
+/* POSISI IKON TENGAH */
+.input-box i{
+ position:absolute;
+ top:50%;
+ left:12px;
+ transform:translateY(-50%);
+ color:#222
+}
+
+/* 🔥 INPUT & SELECT DISAMAKAN */
+input, select{
+ width:100%;
+ height:42px;
+ padding:0 12px 0 36px;
+ border-radius:8px;
+ border:none;
+ font-size:14px;
+ box-sizing:border-box;
+}
+
+button{
+ width:100%;padding:12px;margin-top:10px;
+ background:#04c462;color:#fff;border:none;border-radius:6px;
+ cursor:pointer;font-size:14px
+}
+
+/* Kotak tutorial diperkecil */
+#popup-tutorial{
+ position:fixed;bottom:10px;right:10px;
+ width:260px;background:#fff;border-radius:12px;
+ padding:10px;z-index:20
+}
+
+#tutorial-screen{
+ height:90px;background:#222;color:#fff;
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;border-radius:6px;font-size:12px
+}
+
+#progress{height:4px;background:#ddd;margin-top:6px}
+#progress-bar{height:4px;width:0%;background:#04c462}
+
+#viewer-count{text-align:center;font-size:12px;margin-top:5px}
+
+/* POPUP */
+#overlay{
+ display:none;position:fixed;inset:0;
+ background:rgba(0,0,0,.6);z-index:999
+}
+
+#popup-bukti{
+ display:none;position:fixed;inset:0;
+ z-index:1000;align-items:center;justify-content:center
+}
+
+#popup-bukti .box{
+ background:#fff;padding:20px;border-radius:12px;
+ width:90%;max-width:360px;text-align:center
+}
+</style>
+</head>
+
+<body>
+
+<div id="bg-form"></div>
+
+<div id="pendaftaran">
+<h3>Daftar Brilliant English Course</h3>
+
+<div class="input-box">
+<i class="fa fa-user"></i>
+<input id="nama" placeholder="Nama Anda">
+</div>
+
+<div class="input-box">
+<i class="fa fa-envelope"></i>
+<input id="email" placeholder="Email">
+</div>
+
+<div class="input-box">
+<i class="fa-brands fa-whatsapp"></i>
+<input id="wa" placeholder="WhatsApp">
+</div>
+
+<select id="program" style="margin-top:8px;">
+<option>Speaking</option>
+<option>Grammar</option>
+<option>Vocabulary</option>
+</select>
+
+<select id="level" style="margin-top:8px;">
+<option>Basic</option>
+<option>Intermediate</option>
+<option>Advanced</option>
+</select>
+
+<div class="input-box" style="margin-top:8px;">
+<i class="fa fa-file"></i>
+<input type="file" id="uploadFile">
+</div>
+
+<button onclick="kirim()">Kirim Pendaftaran</button>
+<p style="color:#fff;font-size:12px;margin-top:5px;">
+Total pendaftar: <span id="total-pendaftar">0</span>
+</p>
+<button onclick="exportCSV()">💾 Export ke Excel</button>
+</div>
+
+<a-scene embedded arjs>
+ <a-sky src="4a.jpg"></a-sky>
+ <a-marker preset="hiro">
+  <a-box color="#4CC3D9" position="0 0.5 0"></a-box>
+ </a-marker>
+ <a-entity camera></a-entity>
+</a-scene>
+
+<div id="popup-tutorial">
+<h3>🎧 Tutorial Pendaftaran</h3>
+<div id="tutorial-screen">Klik Play untuk mulai</div>
+
+<div style="text-align:center;margin-top:6px">
+<button onclick="playTutorial()">▶ Play</button>
+<button onclick="resetTutorial()">⏹ Reset</button>
+</div>
+
+<div id="progress"><div id="progress-bar"></div></div>
+<div id="viewer-count">Jumlah viewer: 0</div>
+</div>
+
+<div id="overlay"></div>
+
+<div id="popup-bukti">
+ <div class="box">
+  <h3>✅ Berhasil Mendaftar</h3>
+  <p><b>Nama:</b> <span id="bukti-nama"></span></p>
+  <p><b>Email:</b> <span id="bukti-email"></span></p>
+  <p><b>WhatsApp:</b> <span id="bukti-wa"></span></p>
+  <p><b>Program:</b> <span id="bukti-program"></span></p>
+  <p><b>Level:</b> <span id="bukti-level"></span></p>
+  <p><b>File:</b> <span id="bukti-file"></span></p>
+  <p style="color:#04c462">Admin akan menghubungi Anda</p>
+  <button onclick="tutupPopup()">Tutup</button>
+ </div>
+</div>
+
+<script>
+/* TEXT TO SPEECH */
+function speak(teks){
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(teks);
+ u.lang="id-ID";
+ speechSynthesis.speak(u);
+}
+
+/* TUTORIAL */
+const tutorial=[
+ "Halo, selamat datang di Brilliant English Course",
+ "Silakan isi nama lengkap Anda",
+ "Masukkan email aktif",
+ "Masukkan nomor WhatsApp",
+ "Pilih program",
+ "Klik kirim pendaftaran",
+ "Terima kasih, pendaftaran berhasil"
+];
+
+let step=0,interval,viewer=0;
+document.getElementById("viewer-count").innerText="Jumlah viewer: 0";
+
+function playTutorial(){
+ viewer++;
+ document.getElementById("viewer-count").innerText="Jumlah viewer: "+viewer;
+ step=0;clearInterval(interval);
+ interval=setInterval(()=>{
+  if(step<tutorial.length){
+   document.getElementById("tutorial-screen").innerText=tutorial[step];
+   document.getElementById("progress-bar").style.width=((step+1)/tutorial.length*100)+"%";
+   speak(tutorial[step]);step++;
+  }else clearInterval(interval);
+ },3000);
+}
+
+function resetTutorial(){
+ clearInterval(interval);
+ step=0;
+ document.getElementById("tutorial-screen").innerText="Klik Play untuk mulai";
+ document.getElementById("progress-bar").style.width="0%";
+}
+
+/* FORM & CSV Export */
+let daftarData = [];
+
+function kirim(){
+ let nama=document.getElementById("nama").value.trim();
+ let email=document.getElementById("email").value.trim();
+ let wa=document.getElementById("wa").value.trim();
+ let program=document.getElementById("program").value;
+ let level=document.getElementById("level").value;
+ let fileInput=document.getElementById("uploadFile");
+ let fileName = fileInput.files.length > 0 ? fileInput.files[0].name : "Tidak ada";
+
+ if(!nama||!email||!wa){alert("Lengkapi semua data!");return;}
+ if(!/^\S+@\S+\.\S+$/.test(email)){alert("Email tidak valid!"); return;}
+ if(!/^\d{8,15}$/.test(wa)){alert("Nomor WA harus angka 8-15 digit!"); return;}
+
+ daftarData.push({Nama:nama, Email:email, WA:wa, Program:program, Level:level, File:fileName});
+
+ document.getElementById("total-pendaftar").innerText = daftarData.length;
+
+ document.getElementById("bukti-nama").innerText=nama;
+ document.getElementById("bukti-email").innerText=email;
+ document.getElementById("bukti-wa").innerText=wa;
+ document.getElementById("bukti-program").innerText=program;
+ document.getElementById("bukti-level").innerText=level;
+ document.getElementById("bukti-file").innerText=fileName;
+
+ document.getElementById("overlay").style.display="block";
+ document.getElementById("popup-bukti").style.display="flex";
+
+ document.getElementById("nama").value="";
+ document.getElementById("email").value="";
+ document.getElementById("wa").value="";
+ document.getElementById("uploadFile").value="";
+}
+
+function exportCSV(){
+ if(daftarData.length === 0){alert("Belum ada data pendaftar"); return;}
+ let csvContent = "data:text/csv;charset=utf-8,";
+ csvContent += "Nama,Email,WA,Program,Level,File\n";
+ daftarData.forEach(row=>{
+   csvContent += `${row.Nama},${row.Email},${row.WA},${row.Program},${row.Level},${row.File}\n`;
+ });
+ const link=document.createElement("a");
+ link.href=encodeURI(csvContent);
+ link.download="pendaftar_brilliant.csv";
+ document.body.appendChild(link);
+ link.click();
+ document.body.removeChild(link);
+ alert("File CSV berhasil dibuat!");
+}
+
+function tutupPopup(){
+ document.getElementById("overlay").style.display="none";
+ document.getElementById("popup-bukti").style.display="none";
+}
+</script>
+
+</body>
+</html>

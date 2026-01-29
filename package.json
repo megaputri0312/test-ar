@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "three": "^0.175.0",
+    "webxr-polyfill": "^2.0.3"
+  }
+}
